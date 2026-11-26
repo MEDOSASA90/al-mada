@@ -4,9 +4,24 @@ import { isDemoSession } from '@/lib/session';
 import { SignOutButton } from '@/app/sign-out-button';
 import { DemoRoleSwitcher } from '@/app/demo-role-switcher';
 import { listProviderProfiles, listLiveOffers, listLiveAdCampaigns } from '@/lib/ecosystem';
+import {
+  findNearestPharmaciesForPrescription,
+  findNearestDiagnosticCenters,
+} from '@/lib/geo-finder';
+import {
+  listWearableReadings,
+  evaluatePatientRiskTrends,
+  listMedicationReminders,
+  listRefillRequests,
+  listPediatricVaccinations,
+  listEmergencySOSEvents,
+  listServiceReviews,
+} from '@/lib/patient-health-hub';
+import { listInsurancePolicies, listTelemedicineSessions } from '@/lib/operations-extended';
 import { AttachmentLink } from './attachment-link';
 import { PortalLinkRequest } from './link-request';
 import { PortalDirectoryClient } from './portal-directory-client';
+import { PortalHealthHubClient } from './portal-health-hub-client';
 
 export const dynamic = 'force-dynamic';
 
@@ -135,11 +150,37 @@ export default async function PatientPortalPage() {
     snapshot = (data ?? {}) as PortalSnapshot;
   }
 
-  const [providers, offers, ads] = await Promise.all([
+  const [
+    providers,
+    offers,
+    ads,
+    initialGeoResult,
+    wearables,
+    reminders,
+    refills,
+    vaccinations,
+    sosEvents,
+    reviews,
+    insurancePolicies,
+    telemedicineSessions,
+  ] = await Promise.all([
     listProviderProfiles(),
     listLiveOffers(),
     listLiveAdCampaigns('patient'),
+    findNearestPharmaciesForPrescription(['Glucophage 1000mg XR', 'Concor 5mg']),
+    listWearableReadings(),
+    listMedicationReminders(),
+    listRefillRequests(),
+    listPediatricVaccinations(),
+    listEmergencySOSEvents(),
+    listServiceReviews(),
+    listInsurancePolicies(),
+    listTelemedicineSessions(),
   ]);
+
+  const initialLabMatches = findNearestDiagnosticCenters('lab', ['HbA1c', 'CBC']);
+  const initialRadMatches = findNearestDiagnosticCenters('radiology', ['MRI']);
+  const riskAssessment = evaluatePatientRiskTrends(wearables);
 
   const patients = snapshot.patients ?? [];
   const records = snapshot.records ?? [];
@@ -218,7 +259,24 @@ export default async function PatientPortalPage() {
         </div>
       </section>
 
-      {/* 2. Interactive Providers Directory (Independent Doctors + Centers + Labs + Radiology + Pharmacies + Supplies), Offers & Ads */}
+      {/* 2. Geo-Stock Pharmacy/Lab/Radiology Finder, Wearables, Predictive AI, Reminders, Vaccinations, Insurance, Telemedicine, SOS & Reviews */}
+      <PortalHealthHubClient
+        initialGeoResult={initialGeoResult}
+        initialLabMatches={initialLabMatches}
+        initialRadMatches={initialRadMatches}
+        wearables={wearables}
+        riskAssessment={riskAssessment}
+        reminders={reminders}
+        refills={refills}
+        vaccinations={vaccinations}
+        sosEvents={sosEvents}
+        reviews={reviews}
+        insurancePolicies={insurancePolicies}
+        telemedicineSessions={telemedicineSessions}
+        providers={providers}
+      />
+
+      {/* 3. Interactive Providers Directory (Independent Doctors + Centers + Labs + Radiology + Pharmacies + Supplies), Offers & Ads */}
       <PortalDirectoryClient providers={providers} offers={offers} ads={ads} />
 
       {/* 3. Medical Records & E-Prescriptions */}
@@ -351,11 +409,14 @@ function PortalShell({
           className="flex gap-2 overflow-x-auto rounded-xl border border-slate-200 bg-white p-2 text-xs font-semibold shadow-sm"
         >
           <a className="nav-chip hover:bg-slate-100 px-3 py-1.5 rounded-lg transition" href="#safety-card">كارت السلامة</a>
+          <a className="nav-chip hover:bg-slate-100 px-3 py-1.5 rounded-lg transition" href="#geo-finder">أقرب صيدلية ومعمل</a>
+          <a className="nav-chip hover:bg-slate-100 px-3 py-1.5 rounded-lg transition" href="#wearables">الساعة الذكية والذكاء التنبؤي</a>
+          <a className="nav-chip hover:bg-slate-100 px-3 py-1.5 rounded-lg transition" href="#reminders">الأدوية والتطعيمات</a>
           <a className="nav-chip hover:bg-slate-100 px-3 py-1.5 rounded-lg transition" href="#providers-directory">الأطباء الأفراد والمراكز</a>
           <a className="nav-chip hover:bg-slate-100 px-3 py-1.5 rounded-lg transition" href="#offers">العروض</a>
           <a className="nav-chip hover:bg-slate-100 px-3 py-1.5 rounded-lg transition" href="#records">الروشتات والزيارات</a>
           <a className="nav-chip hover:bg-slate-100 px-3 py-1.5 rounded-lg transition" href="#reports">التحاليل والأشعة</a>
-          <a className="nav-chip hover:bg-slate-100 px-3 py-1.5 rounded-lg transition" href="#appointments">المواعيد</a>
+          <a className="nav-chip hover:bg-slate-100 px-3 py-1.5 rounded-lg transition" href="#reviews">التقييمات</a>
         </nav>
 
         {children}

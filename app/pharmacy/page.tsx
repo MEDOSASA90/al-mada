@@ -2,17 +2,19 @@ import Link from 'next/link';
 import { requireWorkspaceAccess } from '@/lib/session';
 import { listPharmacyDispenses, listCareReferrals } from '@/lib/ecosystem';
 import { listInventoryItems } from '@/lib/inventory';
+import { listExpiringInventoryAlerts } from '@/lib/operations-extended';
 import { WorkspaceShell } from '@/app/components/workspace-shell';
-import { createPharmacyDispenseAction } from './actions';
+import { createPharmacyDispenseAction, addPharmacyStockAction } from './actions';
 
 export const dynamic = 'force-dynamic';
 
 export default async function PharmacyPage() {
   const session = await requireWorkspaceAccess('/pharmacy');
-  const [dispenses, inventory, referrals] = await Promise.all([
+  const [dispenses, inventory, referrals, expiryAlerts] = await Promise.all([
     listPharmacyDispenses(),
     listInventoryItems(),
     listCareReferrals(),
+    listExpiringInventoryAlerts(),
   ]);
 
   const totalSales = dispenses.reduce((s, d) => s + d.total_egp, 0);
@@ -67,6 +69,43 @@ export default async function PharmacyPage() {
           </div>
           <button type="submit" className="primary-button sm:col-span-3">اعتماد الصرف وإصدار الفاتورة</button>
         </form>
+      </section>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+        <h2 className="text-base font-bold text-slate-900">📦 مخزون الأدوية اللحظي وتنبيهات الصلاحية (مربوط بباحث المرضى)</h2>
+        <form action={addPharmacyStockAction} className="grid gap-3 sm:grid-cols-3">
+          <input name="drug_name" required placeholder="اسم الدواء (مثال: Glucophage 1000mg XR)" className="field" />
+          <input name="generic_name" placeholder="المادة الفعالة (مثال: Metformin)" className="field" />
+          <input name="batch_number" placeholder="رقم التشغيلة Batch" className="field" />
+          <input name="quantity_on_hand" type="number" min="0" defaultValue="25" placeholder="الكمية المتوفرة" className="field" />
+          <input name="unit_price_egp" type="number" min="0" step="0.5" defaultValue="95" placeholder="السعر ج.م" className="field" />
+          <input name="expiry_date" type="date" defaultValue="2027-06-30" className="field" />
+          <button type="submit" className="secondary-button sm:col-span-3 text-xs">تحديث المخزون اللحظي للصيدلية</button>
+        </form>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {expiryAlerts.slice(0, 6).map((ex) => (
+            <div
+              key={ex.id}
+              className={`rounded-xl border p-3 text-xs flex items-center justify-between ${
+                ex.severity === 'expired' || ex.severity === 'critical_30d'
+                  ? 'border-rose-300 bg-rose-50 text-rose-950'
+                  : ex.severity === 'warning_90d'
+                  ? 'border-amber-300 bg-amber-50 text-amber-950'
+                  : 'border-slate-200 bg-slate-50 text-slate-800'
+              }`}
+            >
+              <div>
+                <p className="font-bold">{ex.name}</p>
+                <p className="text-[11px] opacity-80">
+                  تشغيلة: {ex.batchNumber} · صلاحية: {ex.expiryDate} ({ex.daysRemaining} يوم)
+                </p>
+              </div>
+              <span className="font-mono font-bold px-2 py-0.5 rounded bg-white/80">
+                رصيد: {ex.quantityOnHand}
+              </span>
+            </div>
+          ))}
+        </div>
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">

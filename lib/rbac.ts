@@ -72,6 +72,8 @@ const ALL_NAV_CATALOG: Record<string, NavItem> = {
   packages: { href: '/packages', label: 'باقات الجلسات', icon: '🎁', description: 'متابعة الباقات' },
   inventory: { href: '/inventory', label: 'المخزون والعهدة', icon: '📦', description: 'أرصدة ونواقص وصرف' },
   network: { href: '/network', label: 'الشبكة والعروض والإعلانات', icon: '🌐', description: 'توريد B2B، تحويلات، عروض وإعلانات' },
+  insurance: { href: '/insurance', label: 'التأمين والمطالبات', icon: '🛡️', description: 'بوالص التأمين والموافقات' },
+  telemedicine: { href: '/telemedicine', label: 'الاستشارات المرئية', icon: '📹', description: 'كشف عن بُعد بالفيديو' },
   settings: { href: '/settings', label: 'الإعدادات', icon: '⚙️', description: 'الطاقم والفروع والاشتراك' },
   portal: { href: '/portal', label: 'بوابة المريض', icon: '🛡️', description: 'ملفي الصحي والعروض' },
 };
@@ -104,8 +106,8 @@ export function getWorkspacePolicy(role: string, orgType: OrgType = 'clinic'): R
     }
     return {
       homePath: '/clinical',
-      allowedPrefixes: ['/clinical', '/appointments', '/patients', '/queue', '/billing', '/network'],
-      navItems: navList(['clinical', 'appointments', 'patients', 'queue', 'doctorBilling', 'network']),
+      allowedPrefixes: ['/clinical', '/appointments', '/patients', '/queue', '/billing', '/network', '/telemedicine'],
+      navItems: navList(['clinical', 'appointments', 'patients', 'queue', 'telemedicine', 'doctorBilling', 'network']),
     };
   }
 
@@ -137,8 +139,8 @@ export function getWorkspacePolicy(role: string, orgType: OrgType = 'clinic'): R
   if (role === 'accountant') {
     return {
       homePath: '/billing',
-      allowedPrefixes: ['/billing', '/packages', '/inventory', '/network'],
-      navItems: navList(['billing', 'packages', 'inventory', 'network']),
+      allowedPrefixes: ['/billing', '/packages', '/inventory', '/network', '/insurance'],
+      navItems: navList(['billing', 'insurance', 'packages', 'inventory', 'network']),
     };
   }
 
@@ -175,8 +177,8 @@ export function getWorkspacePolicy(role: string, orgType: OrgType = 'clinic'): R
   if (role === 'pharmacist') {
     return {
       homePath: '/pharmacy',
-      allowedPrefixes: ['/pharmacy', '/inventory', '/billing', '/network'],
-      navItems: navList(['pharmacy', 'inventory', 'billing', 'network']),
+      allowedPrefixes: ['/pharmacy', '/inventory', '/billing', '/network', '/insurance'],
+      navItems: navList(['pharmacy', 'inventory', 'billing', 'insurance', 'network']),
     };
   }
 
@@ -193,20 +195,20 @@ export function getWorkspacePolicy(role: string, orgType: OrgType = 'clinic'): R
     case 'lab':
       return {
         homePath: '/lab',
-        allowedPrefixes: ['/', '/lab', '/patients', '/queue', '/billing', '/inventory', '/network', '/settings'],
-        navItems: navList(['lab', 'patients', 'queue', 'billing', 'inventory', 'network', 'settings']),
+        allowedPrefixes: ['/', '/lab', '/patients', '/queue', '/billing', '/inventory', '/network', '/insurance', '/settings'],
+        navItems: navList(['lab', 'patients', 'queue', 'billing', 'insurance', 'inventory', 'network', 'settings']),
       };
     case 'radiology':
       return {
         homePath: '/radiology',
-        allowedPrefixes: ['/', '/radiology', '/patients', '/queue', '/billing', '/inventory', '/network', '/settings'],
-        navItems: navList(['radiology', 'patients', 'queue', 'billing', 'inventory', 'network', 'settings']),
+        allowedPrefixes: ['/', '/radiology', '/patients', '/queue', '/billing', '/inventory', '/network', '/insurance', '/settings'],
+        navItems: navList(['radiology', 'patients', 'queue', 'billing', 'insurance', 'inventory', 'network', 'settings']),
       };
     case 'pharmacy':
       return {
         homePath: '/pharmacy',
-        allowedPrefixes: ['/', '/pharmacy', '/inventory', '/billing', '/network', '/settings'],
-        navItems: navList(['pharmacy', 'inventory', 'billing', 'network', 'settings']),
+        allowedPrefixes: ['/', '/pharmacy', '/inventory', '/billing', '/network', '/insurance', '/settings'],
+        navItems: navList(['pharmacy', 'inventory', 'billing', 'insurance', 'network', 'settings']),
       };
     case 'supplies_office':
     case 'pharma_company':
@@ -225,7 +227,9 @@ export function getWorkspacePolicy(role: string, orgType: OrgType = 'clinic'): R
           '/patients',
           '/queue',
           '/clinical',
+          '/telemedicine',
           '/billing',
+          '/insurance',
           '/lab',
           '/packages',
           '/inventory',
@@ -239,7 +243,9 @@ export function getWorkspacePolicy(role: string, orgType: OrgType = 'clinic'): R
           'patients',
           'queue',
           'clinical',
+          'telemedicine',
           'billing',
+          'insurance',
           'packages',
           'inventory',
           'network',

@@ -22,6 +22,8 @@ export async function refreshSession(request: NextRequest) {
 
     const isStaticOrAuth =
       pathname.startsWith('/_next') ||
+      pathname.startsWith('/api/') ||
+      pathname === '/manifest.webmanifest' ||
       pathname.startsWith('/auth/') ||
       pathname === '/onboarding' ||
       pathname === '/forgot-password' ||

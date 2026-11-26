@@ -1,12 +1,15 @@
 import Link from 'next/link';
 import { requireWorkspaceAccess } from '@/lib/session';
 import { listAnalyzers } from '@/lib/lab';
+import { listEquipmentMaintenance } from '@/lib/operations-extended';
+import { logMaintenanceAction } from './actions';
 
 export const dynamic = 'force-dynamic';
 
 export default async function LabDevicesPage() {
   await requireWorkspaceAccess('/lab');
   const analyzers = listAnalyzers();
+  const maintenanceLogs = await listEquipmentMaintenance();
 
   const demoReagents = [
     {
@@ -169,6 +172,54 @@ export default async function LabDevicesPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+        </section>
+
+        {/* Automated Equipment Calibration & Preventive Maintenance */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">🛠️ جدول المعايرة والصيانة الدورية للمعدات</h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              توثيق معايرة أجهزة التحاليل والأشعة وتنبيهات مواعيد الصيانة الوقائية القادمة.
+            </p>
+          </div>
+          <form action={logMaintenanceAction} className="grid gap-3 sm:grid-cols-3">
+            <input name="device_name" required placeholder="اسم الجهاز (مثال: Sysmex XN-550)" className="field" />
+            <input name="serial_number" placeholder="السيريال SN" className="field" />
+            <select name="maintenance_type" className="field">
+              <option value="calibration">معايرة (Calibration)</option>
+              <option value="qc_check">فحص جودة (QC)</option>
+              <option value="preventive">صيانة وقائية</option>
+              <option value="repair">إصلاح عطل</option>
+            </select>
+            <input name="technician_name" placeholder="اسم المهندس / الفني" className="field" />
+            <input name="next_due_date" type="date" defaultValue="2027-01-15" className="field" />
+            <select name="status" className="field">
+              <option value="passed">اجتاز الفحص بنجاح</option>
+              <option value="needs_attention">يحتاج متابعة</option>
+              <option value="scheduled">مجدول</option>
+            </select>
+            <input name="notes" placeholder="ملاحظات الفحص والمعايرة..." className="field sm:col-span-2" />
+            <button type="submit" className="primary-button text-xs">تسجيل فحص الصيانة</button>
+          </form>
+          <div className="divide-y divide-slate-100">
+            {maintenanceLogs.map((log) => (
+              <div key={log.id} className="py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                  <p className="font-bold text-slate-900">{log.device_name} ({log.serial_number || 'بدون سيريال'})</p>
+                  <p className="text-slate-600">{log.notes} · الفني: {log.technician_name}</p>
+                </div>
+                <span
+                  className={`rounded-full px-3 py-1 font-bold ${
+                    log.status === 'needs_attention'
+                      ? 'bg-amber-100 text-amber-900'
+                      : 'bg-emerald-100 text-emerald-900'
+                  }`}
+                >
+                  الموعد القادم: {log.next_due_date}
+                </span>
+              </div>
+            ))}
           </div>
         </section>
       </div>
