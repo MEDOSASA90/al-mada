@@ -101,8 +101,8 @@ begin
     set deleted_at = null
     where id = p_item_id and clinic_id = v_clinic_id;
 
-    insert into public.audit_logs (clinic_id, user_id, action, entity_type, entity_id, payload)
-    values (v_clinic_id, auth.uid(), 'patient.restored', 'patient', p_item_id, jsonb_build_object('restored_at', now()));
+    insert into public.audit_logs (clinic_id, actor_user_id, actor_role, action, entity_type, entity_id, after_data)
+    values (v_clinic_id, auth.uid(), v_role, 'patient.restored', 'patient', p_item_id, jsonb_build_object('restored_at', now()));
     return true;
   end if;
 
@@ -189,8 +189,8 @@ begin
   )
   returning id into v_export_id;
 
-  insert into public.audit_logs (clinic_id, user_id, action, entity_type, entity_id, payload)
-  values (v_clinic_id, auth.uid(), 'clinic.exported', 'clinic_export', v_export_id, jsonb_build_object('records_count', v_count));
+  insert into public.audit_logs (clinic_id, actor_user_id, actor_role, action, entity_type, entity_id, after_data)
+  values (v_clinic_id, auth.uid(), v_role, 'clinic.exported', 'clinic_export', v_export_id, jsonb_build_object('records_count', v_count));
 
   return v_export_id;
 end;

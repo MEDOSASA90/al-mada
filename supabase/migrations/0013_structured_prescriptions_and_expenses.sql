@@ -7,26 +7,15 @@
 alter table public.medical_records
   add column if not exists prescription_items jsonb not null default '[]'::jsonb;
 
--- 2. Clinic Expenses Table (المصروفات النثرية والتشغيلية)
-create table if not exists public.clinic_expenses (
-  id uuid primary key default gen_random_uuid(),
-  clinic_id uuid not null references public.clinics(id) on delete cascade,
-  branch_id uuid references public.clinic_branches(id) on delete set null,
-  category text not null check (category in ('supplies', 'utilities', 'hospitality', 'rent', 'maintenance', 'salaries', 'other')),
-  description text not null,
-  amount numeric(12, 2) not null check (amount > 0),
-  currency text not null default 'EGP',
-  payment_method text not null default 'cash' check (payment_method in ('cash', 'card', 'instapay', 'vodafone_cash', 'bank_transfer')),
-  recipient_name text,
-  paid_by uuid references auth.users(id),
-  expense_date date not null default current_date,
-  receipt_ref text,
-  created_at timestamptz not null default now(),
-  deleted_at timestamptz
-);
+-- 2. Extend existing Clinic Expenses Table (المصروفات النثرية والتشغيلية)
+alter table public.clinic_expenses
+  add column if not exists description text,
+  add column if not exists recipient_name text,
+  add column if not exists paid_by uuid references auth.users(id);
 
 alter table public.clinic_expenses enable row level security;
 
+drop policy if exists clinic_expenses_member_select on public.clinic_expenses;
 create policy clinic_expenses_member_select on public.clinic_expenses
   for select
   using (
@@ -61,6 +50,7 @@ create table if not exists public.cashier_shifts (
 
 alter table public.cashier_shifts enable row level security;
 
+drop policy if exists cashier_shifts_select on public.cashier_shifts;
 create policy cashier_shifts_select on public.cashier_shifts
   for select
   using (
@@ -109,13 +99,13 @@ begin
   end if;
 
   insert into public.clinic_expenses (
-    clinic_id, branch_id, category, description, amount, payment_method, recipient_name, paid_by
+    clinic_id, branch_id, category, description, notes, amount, payment_method, recipient_name, vendor, paid_by, created_by
   ) values (
-    v_clinic_id, p_branch_id, p_category, btrim(p_description), p_amount, p_payment_method, p_recipient, auth.uid()
+    v_clinic_id, p_branch_id, p_category, btrim(p_description), btrim(p_description), p_amount, p_payment_method, p_recipient, p_recipient, auth.uid(), auth.uid()
   ) returning id into v_expense_id;
 
-  insert into public.audit_logs (clinic_id, user_id, action, entity_type, entity_id, payload)
-  values (v_clinic_id, auth.uid(), 'expense.recorded', 'clinic_expense', v_expense_id, jsonb_build_object('amount', p_amount, 'category', p_category));
+  insert into public.audit_logs (clinic_id, actor_user_id, actor_role, action, entity_type, entity_id, after_data)
+  values (v_clinic_id, auth.uid(), v_role, 'expense.recorded', 'clinic_expense', v_expense_id, jsonb_build_object('amount', p_amount, 'category', p_category));
 
   return v_expense_id;
 end;
@@ -150,20 +140,20 @@ begin
     raise exception 'Unauthorized to close cashier shift';
   end if;
 
-  -- Calculate today's cash collections
+  -- Calculate today's cash collections from payment_transactions
   select coalesce(sum(p.amount), 0) into v_cash_in
-  from public.invoice_payments p
-  join public.invoices inv on inv.id = p.invoice_id
-  where inv.clinic_id = v_clinic_id
-    and p.payment_method = 'cash'
+  from public.payment_transactions p
+  where p.clinic_id = v_clinic_id
+    and p.method = 'cash'
+    and p.status = 'completed'
     and p.created_at::date = current_date;
 
   -- Calculate electronic collections
   select coalesce(sum(p.amount), 0) into v_elec_in
-  from public.invoice_payments p
-  join public.invoices inv on inv.id = p.invoice_id
-  where inv.clinic_id = v_clinic_id
-    and p.payment_method != 'cash'
+  from public.payment_transactions p
+  where p.clinic_id = v_clinic_id
+    and p.method != 'cash'
+    and p.status = 'completed'
     and p.created_at::date = current_date;
 
   -- Calculate today's cash expenses paid
@@ -171,7 +161,8 @@ begin
   from public.clinic_expenses
   where clinic_id = v_clinic_id
     and payment_method = 'cash'
-    and expense_date = current_date;
+    and expense_date = current_date
+    and deleted_at is null;
 
   v_expected := v_cash_in - v_exp_out;
   v_diff := p_actual_cash - v_expected;
@@ -185,8 +176,8 @@ begin
     0, v_cash_in, v_elec_in, v_exp_out, v_expected, p_actual_cash, v_diff, p_notes, 'closed'
   ) returning id into v_shift_id;
 
-  insert into public.audit_logs (clinic_id, user_id, action, entity_type, entity_id, payload)
-  values (v_clinic_id, auth.uid(), 'cashier_shift.closed', 'cashier_shift', v_shift_id, jsonb_build_object('actual_cash', p_actual_cash, 'discrepancy', v_diff));
+  insert into public.audit_logs (clinic_id, actor_user_id, actor_role, action, entity_type, entity_id, after_data)
+  values (v_clinic_id, auth.uid(), v_role, 'cashier_shift.closed', 'cashier_shift', v_shift_id, jsonb_build_object('actual_cash', p_actual_cash, 'discrepancy', v_diff));
 
   return v_shift_id;
 end;
