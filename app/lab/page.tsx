@@ -1,17 +1,14 @@
 import Link from 'next/link';
-import { getCurrentSession } from '@/lib/session';
-import { redirect } from 'next/navigation';
+import { requireWorkspaceAccess } from '@/lib/session';
 import { listLabOrders, listLabTests, listAnalyzers } from '@/lib/lab';
-import { SignOutButton } from '@/app/sign-out-button';
+import { WorkspaceShell } from '@/app/components/workspace-shell';
 
 export const dynamic = 'force-dynamic';
 
 export default async function LabDashboardPage() {
-  const session = await getCurrentSession();
-  if (!session) redirect('/login');
+  const session = await requireWorkspaceAccess('/lab');
 
-  const { membership, clinic } = session;
-  const isOwner = membership.role === 'clinic_owner' || membership.role === 'clinic_admin';
+  const { clinic } = session;
   const orders = listLabOrders();
   const tests = listLabTests();
   const analyzers = listAnalyzers();
@@ -25,55 +22,44 @@ export default async function LabDashboardPage() {
   const criticalOrders = orders.filter((o) => o.criticalAlertCount > 0);
 
   return (
-    <main className="min-h-screen bg-slate-50 p-4 sm:p-8" dir="rtl">
-      <div className="mx-auto max-w-6xl space-y-6">
-        {/* Navigation Breadcrumb & Header */}
-        <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-1">
-              <Link href="/" className="hover:text-teal-700 transition">لوحة التحكم</Link>
-              <span>/</span>
-              <span className="text-teal-800 font-bold">معمل التحاليل الطبية والباثولوجيا (LIMS)</span>
-            </div>
-            <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2.5">
-              <span>🔬</span>
-              <span>معمل {clinic?.name_ar || 'المدى'} للتحاليل الطبية المتطورة</span>
-            </h1>
-            <p className="mt-1 text-xs text-slate-600">
-              إدارة دورة حياة العينات، الباركود، الفحص الآلي، الإنذار الحرج، والتقارير المعتمدة بـ QR Code.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/lab/orders/new"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs px-4 py-2.5 transition shadow-sm"
-            >
-              <span>➕</span>
-              <span>تسجيل فحص معملي جديد</span>
-            </Link>
-            <Link
-              href="/lab/catalog"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs px-3.5 py-2.5 transition"
-            >
-              <span>📋</span>
-              <span>دليل الفحوصات والأسعار</span>
-            </Link>
-            <Link
-              href="/lab/home-visits"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 font-semibold text-xs px-3.5 py-2.5 transition"
-            >
-              <span>🏠</span>
-              <span>السحب المنزلي</span>
-            </Link>
-            <Link
-              href="/lab/devices"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs px-3.5 py-2.5 transition"
-            >
-              <span>⚙️</span>
-              <span>أجهزة المعمل والـ QC</span>
-            </Link>
-          </div>
-        </header>
+    <WorkspaceShell
+      session={session}
+      activePath="/lab"
+      title={`معمل ${clinic?.name_ar || 'المدى'} للتحاليل الطبية (LIMS)`}
+      subtitle="إدارة دورة حياة العينات، الباركود، الفحص الآلي، الإنذار الحرج، والتقارير المعتمدة بـ QR Code."
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/lab/orders/new"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs px-3.5 py-2 transition shadow-sm"
+          >
+            <span>➕</span>
+            <span>فحص معملي جديد</span>
+          </Link>
+          <Link
+            href="/lab/catalog"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs px-3 py-2 transition"
+          >
+            <span>📋</span>
+            <span>دليل الفحوصات</span>
+          </Link>
+          <Link
+            href="/lab/home-visits"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 font-semibold text-xs px-3 py-2 transition"
+          >
+            <span>🏠</span>
+            <span>السحب المنزلي</span>
+          </Link>
+          <Link
+            href="/lab/devices"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs px-3 py-2 transition"
+          >
+            <span>⚙️</span>
+            <span>الأجهزة والـ QC</span>
+          </Link>
+        </div>
+      }
+    >
 
         {/* Critical Panic Values Live Alert Banner */}
         {criticalOrders.length > 0 && (
@@ -292,8 +278,7 @@ export default async function LabDashboardPage() {
             </Link>
           </div>
         </section>
-      </div>
-    </main>
+    </WorkspaceShell>
   );
 }
 

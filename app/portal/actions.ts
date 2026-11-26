@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { recordAdEvent } from '@/lib/ecosystem';
 
 export type PortalFileResult = { url?: string; error?: string };
 
@@ -17,4 +18,9 @@ export async function createPortalAttachmentUrl(attachmentId: string): Promise<P
     .createSignedUrl(path, 120);
   if (error || !data?.signedUrl) return { error: 'تعذّر إنشاء رابط آمن. حاول مرة أخرى.' };
   return { url: data.signedUrl };
+}
+
+export async function trackAdClickAction(campaignId: string): Promise<void> {
+  if (!campaignId) return;
+  await recordAdEvent(campaignId, 'click');
 }

@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
-import { getCurrentSession } from '@/lib/session';
+import { notFound } from 'next/navigation';
+import { requireWorkspaceAccess } from '@/lib/session';
 import { getInvoice } from '@/lib/billing';
 import { PaymentDialog } from './payment-dialog';
 import { PrintReceiptButton } from './print-receipt-button';
@@ -15,8 +15,7 @@ export default async function InvoiceDetailPage({
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
-  const session = await getCurrentSession();
-  if (!session) redirect('/login');
+  const session = await requireWorkspaceAccess('/billing');
 
   const { clinic } = session;
 

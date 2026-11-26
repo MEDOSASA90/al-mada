@@ -1,7 +1,11 @@
 import Link from 'next/link';
+import { requireWorkspaceAccess } from '@/lib/session';
 import { listAnalyzers } from '@/lib/lab';
 
-export default function LabDevicesPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function LabDevicesPage() {
+  await requireWorkspaceAccess('/lab');
   const analyzers = listAnalyzers();
 
   const demoReagents = [

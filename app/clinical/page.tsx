@@ -1,13 +1,12 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { getCurrentSession } from '@/lib/session';
+import { requireWorkspaceAccess } from '@/lib/session';
 import { listAppointmentsForDate } from '@/lib/appointments';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ClinicalHubPage() {
-  const session = await getCurrentSession();
-  if (!session) redirect('/login');
+  const session = await requireWorkspaceAccess('/clinical');
 
   const { membership } = session;
   const isDoctor = membership.role === 'doctor' || membership.role === 'visiting_doctor';

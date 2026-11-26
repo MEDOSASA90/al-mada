@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { getCurrentSession } from '@/lib/session';
+import { requireWorkspaceAccess } from '@/lib/session';
 import { listAllClinicPackages } from '@/lib/packages';
 import { listPatients } from '@/lib/patients';
 import { PackageCreateForm } from './package-create-form';
@@ -9,8 +8,7 @@ import { SessionConsumeButton } from './session-consume-button';
 export const dynamic = 'force-dynamic';
 
 export default async function PackagesPage() {
-  const session = await getCurrentSession();
-  if (!session) redirect('/login');
+  await requireWorkspaceAccess('/packages');
 
   const [packages, patients] = await Promise.all([
     listAllClinicPackages(),

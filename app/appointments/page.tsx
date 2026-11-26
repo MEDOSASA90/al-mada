@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { getCurrentSession } from '@/lib/session';
+import { requireWorkspaceAccess } from '@/lib/session';
 import { listAppointmentsForDate } from '@/lib/appointments';
 import { listPatients } from '@/lib/patients';
 import { listDoctors, listBranches } from '@/lib/staff';
@@ -14,8 +13,7 @@ export default async function AppointmentsPage({
 }: {
   searchParams: Promise<{ date?: string; doctor_id?: string }>;
 }) {
-  const session = await getCurrentSession();
-  if (!session) redirect('/login');
+  const session = await requireWorkspaceAccess('/appointments');
 
   const { date, doctor_id } = await searchParams;
   const today = new Date().toISOString().slice(0, 10);

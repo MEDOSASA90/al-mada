@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { getCurrentSession } from '@/lib/session';
+import { requireWorkspaceAccess } from '@/lib/session';
 import { listPatients } from '@/lib/patients';
 import { listDoctors, listBranches } from '@/lib/staff';
 import { PatientForm } from './patient-form';
@@ -8,8 +7,7 @@ import { PatientForm } from './patient-form';
 export const dynamic = 'force-dynamic';
 
 export default async function PatientsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const session = await getCurrentSession();
-  if (!session) redirect('/login');
+  const session = await requireWorkspaceAccess('/patients');
 
   const { q = '' } = await searchParams;
   const search = q.trim().slice(0, 80);

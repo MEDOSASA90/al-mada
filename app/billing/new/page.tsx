@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { getCurrentSession } from '@/lib/session';
+import { requireWorkspaceAccess } from '@/lib/session';
 import { listPatients } from '@/lib/patients';
 import { listBranches } from '@/lib/staff';
 import { InvoiceCreateForm } from './invoice-form';
@@ -12,8 +11,7 @@ export default async function NewInvoicePage({
 }: {
   searchParams: Promise<{ appointment_id?: string; patient_id?: string }>;
 }) {
-  const session = await getCurrentSession();
-  if (!session) redirect('/login');
+  await requireWorkspaceAccess('/billing');
 
   const { appointment_id, patient_id } = await searchParams;
 

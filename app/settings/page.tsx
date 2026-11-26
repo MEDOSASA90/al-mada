@@ -1,12 +1,10 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { getCurrentSession } from '@/lib/session';
+import { requireWorkspaceAccess } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
 export default async function SettingsHubPage() {
-  const session = await getCurrentSession();
-  if (!session) redirect('/login');
+  const session = await requireWorkspaceAccess('/settings');
 
   const { membership, clinic } = session;
   const isOwner = ['clinic_owner', 'clinic_admin'].includes(membership.role);

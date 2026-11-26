@@ -1,7 +1,11 @@
 import Link from 'next/link';
+import { requireWorkspaceAccess } from '@/lib/session';
 import { LAB_TEST_DIRECTORY, LabCategory } from '@/lib/lab';
 
-export default function LabCatalogPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function LabCatalogPage() {
+  await requireWorkspaceAccess('/lab');
   const tests = LAB_TEST_DIRECTORY;
 
   return (

@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { getCurrentSession } from '@/lib/session';
+import { requireWorkspaceAccess } from '@/lib/session';
 import { listInventoryItems } from '@/lib/inventory';
 import { InventoryItemForm } from './item-form';
 import { MovementDialog } from './movement-dialog';
@@ -13,8 +12,7 @@ export default async function InventoryPage({
 }: {
   searchParams: Promise<{ filter?: string }>;
 }) {
-  const session = await getCurrentSession();
-  if (!session) redirect('/login');
+  await requireWorkspaceAccess('/inventory');
 
   const { filter } = await searchParams;
   const allItems = await listInventoryItems();

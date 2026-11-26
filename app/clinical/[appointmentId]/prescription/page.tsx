@@ -1,5 +1,5 @@
-import { notFound, redirect } from 'next/navigation';
-import { getCurrentSession } from '@/lib/session';
+import { notFound } from 'next/navigation';
+import { requireWorkspaceAccess } from '@/lib/session';
 import { getAppointment } from '@/lib/appointments';
 import { getMedicalRecordByAppointment } from '@/lib/medical-records';
 import { getPatient } from '@/lib/patients';
@@ -15,8 +15,7 @@ export default async function ElectronicPrescriptionPage({
   const { appointmentId } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(appointmentId)) notFound();
 
-  const session = await getCurrentSession();
-  if (!session) redirect('/login');
+  const session = await requireWorkspaceAccess('/clinical');
 
   const { clinic } = session;
 

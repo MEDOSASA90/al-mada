@@ -1,6 +1,10 @@
 import Link from 'next/link';
+import { requireWorkspaceAccess } from '@/lib/session';
 
-export default function HomePhlebotomyPage() {
+export const dynamic = 'force-dynamic';
+
+export default async function HomePhlebotomyPage() {
+  await requireWorkspaceAccess('/lab');
   const demoVisits = [
     {
       id: 'visit-1',

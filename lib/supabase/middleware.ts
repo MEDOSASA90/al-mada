@@ -1,18 +1,39 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { canAccessRoute, getDefaultHomeForUser, VALID_DEMO_ROLES } from '@/lib/rbac';
+import { isValidOrgType, type OrgType } from '@/lib/organizations';
 
 export async function refreshSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
-  // 1. If demo role is selected, grant immediate access across all routes
+  // 1. If demo role is selected, apply strict workspace route enforcement immediately
   const demoRole = request.cookies.get('almada_demo_role')?.value;
-  if (demoRole && ['clinic_owner', 'doctor', 'receptionist', 'accountant'].includes(demoRole)) {
-    if (request.nextUrl.pathname === '/login') {
-      const home = request.nextUrl.clone();
-      home.pathname = '/';
-      home.search = '';
-      return NextResponse.redirect(home);
+  const demoOrgCookie = request.cookies.get('almada_demo_org_type')?.value;
+  const demoOrgType: OrgType = isValidOrgType(demoOrgCookie) ? demoOrgCookie : 'clinic';
+
+  if (demoRole && (VALID_DEMO_ROLES as readonly string[]).includes(demoRole)) {
+    const pathname = request.nextUrl.pathname;
+    if (pathname === '/login') {
+      const target = request.nextUrl.clone();
+      target.pathname = getDefaultHomeForUser(demoRole, demoOrgType);
+      target.search = '';
+      return NextResponse.redirect(target);
     }
+
+    const isStaticOrAuth =
+      pathname.startsWith('/_next') ||
+      pathname.startsWith('/auth/') ||
+      pathname === '/onboarding' ||
+      pathname === '/forgot-password' ||
+      pathname === '/reset-password';
+
+    if (!isStaticOrAuth && !canAccessRoute(demoRole, demoOrgType, pathname)) {
+      const fallback = request.nextUrl.clone();
+      fallback.pathname = getDefaultHomeForUser(demoRole, demoOrgType);
+      fallback.search = '';
+      return NextResponse.redirect(fallback);
+    }
+
     return response;
   }
 
@@ -36,6 +57,7 @@ export async function refreshSession(request: NextRequest) {
     || request.nextUrl.pathname === '/forgot-password'
     || request.nextUrl.pathname === '/reset-password'
     || request.nextUrl.pathname.startsWith('/auth/');
+
   if (!user && !isPublic) {
     const login = request.nextUrl.clone();
     login.pathname = '/login';
@@ -44,6 +66,7 @@ export async function refreshSession(request: NextRequest) {
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
     return redirect;
   }
+
   if (user && request.nextUrl.pathname === '/login') {
     const home = request.nextUrl.clone();
     home.pathname = '/';
@@ -52,5 +75,6 @@ export async function refreshSession(request: NextRequest) {
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
     return redirect;
   }
+
   return response;
 }

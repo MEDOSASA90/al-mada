@@ -1,14 +1,12 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { getCurrentSession } from '@/lib/session';
+import { requireWorkspaceAccess } from '@/lib/session';
 import { listActiveQueueTickets } from '@/lib/queue';
 import { QueueBoard } from './queue-board';
 
 export const dynamic = 'force-dynamic';
 
 export default async function QueuePage() {
-  const session = await getCurrentSession();
-  if (!session) redirect('/login');
+  await requireWorkspaceAccess('/queue');
 
   const tickets = await listActiveQueueTickets();
 

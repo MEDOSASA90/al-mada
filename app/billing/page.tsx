@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { getCurrentSession } from '@/lib/session';
+import { requireWorkspaceAccess } from '@/lib/session';
 import {
   listInvoices,
   getTotalRevenue,
@@ -20,8 +19,7 @@ export default async function BillingPage({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
-  const session = await getCurrentSession();
-  if (!session) redirect('/login');
+  const session = await requireWorkspaceAccess('/billing');
 
   const { role } = session.membership;
   const isOwner = role === 'clinic_owner' || role === 'clinic_admin';
