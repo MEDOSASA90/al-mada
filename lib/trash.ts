@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { isDemoSession } from '@/lib/session';
 import { DEMO_TRASH_ITEMS } from './demo-data';
 
 export type TrashItem = {
@@ -10,7 +11,11 @@ export type TrashItem = {
 };
 
 export async function listTrashItems(): Promise<TrashItem[]> {
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+  if (
+    (await isDemoSession()) ||
+    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  ) {
     return DEMO_TRASH_ITEMS;
   }
 

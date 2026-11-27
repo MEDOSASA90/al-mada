@@ -34,11 +34,11 @@ export async function listDoctors(): Promise<StaffMember[]> {
       .order('full_name', { ascending: true });
 
     if (error || !data || data.length === 0) {
-      return DEMO_DOCTORS as StaffMember[];
+      return [];
     }
     return data as StaffMember[];
   } catch {
-    return DEMO_DOCTORS as StaffMember[];
+    return [];
   }
 }
 
@@ -49,18 +49,28 @@ export async function listStaff(): Promise<StaffMember[]> {
 
   try {
     const supabase = await createClient();
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('staff_profiles')
       .select('id,clinic_id,user_id,full_name,phone,email,role,specialty_id,license_number,is_active,commission_percentage,consultation_fee,created_at')
       .is('deleted_at', null)
       .order('created_at', { ascending: true });
 
+    if (error) {
+      const safeRes = await supabase
+        .from('staff_profiles')
+        .select('id,clinic_id,user_id,full_name,phone,email,role,specialty_id,license_number,is_active,created_at')
+        .is('deleted_at', null)
+        .order('created_at', { ascending: true });
+      data = safeRes.data as typeof data;
+      error = safeRes.error;
+    }
+
     if (error || !data || data.length === 0) {
-      return DEMO_ALL_STAFF as StaffMember[];
+      return [];
     }
     return data as StaffMember[];
   } catch {
-    return DEMO_ALL_STAFF as StaffMember[];
+    return [];
   }
 }
 
@@ -78,10 +88,10 @@ export async function listBranches(): Promise<Array<{ id: string; name: string; 
       .order('created_at', { ascending: true });
 
     if (error || !data || data.length === 0) {
-      return DEMO_BRANCHES;
+      return [];
     }
     return data as Array<{ id: string; name: string; name_ar: string; code: string }>;
   } catch {
-    return DEMO_BRANCHES;
+    return [];
   }
 }

@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { isDemoSession } from '@/lib/session';
 import { DEMO_EXPORTS, DEMO_PATIENTS, DEMO_APPOINTMENTS, DEMO_INVOICES } from './demo-data';
 
 export type ClinicExport = {
@@ -13,7 +14,11 @@ export type ClinicExport = {
 };
 
 export async function listClinicExports(): Promise<ClinicExport[]> {
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+  if (
+    (await isDemoSession()) ||
+    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  ) {
     return DEMO_EXPORTS as ClinicExport[];
   }
 
@@ -29,7 +34,11 @@ export async function listClinicExports(): Promise<ClinicExport[]> {
 }
 
 export async function generateExportPayload(exportType: string = 'full_backup') {
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+  if (
+    (await isDemoSession()) ||
+    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  ) {
     return {
       exported_at: new Date().toISOString(),
       clinic: 'عيادة المدى التخصصية',

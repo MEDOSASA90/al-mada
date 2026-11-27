@@ -62,13 +62,11 @@ export async function getPatient(id: string): Promise<Patient | null> {
       .eq('id', id)
       .maybeSingle();
     if (error || !data) {
-      const fallback = DEMO_PATIENTS.find((x) => x.id === id) || DEMO_PATIENTS[0];
-      return (fallback ?? null) as Patient | null;
+      return null;
     }
     return data as Patient;
   } catch {
-    const fallback = DEMO_PATIENTS.find((x) => x.id === id) || DEMO_PATIENTS[0];
-    return (fallback ?? null) as Patient | null;
+    return null;
   }
 }
 

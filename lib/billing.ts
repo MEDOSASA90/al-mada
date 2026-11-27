@@ -93,9 +93,7 @@ export async function listInvoices(opts?: { limit?: number; status?: string }): 
 
     const { data, error } = await query;
     if (error || !data || data.length === 0) {
-      let list = [...DEMO_INVOICES];
-      if (opts?.status) list = list.filter((inv) => inv.status === opts.status);
-      return list.slice(0, limit) as Invoice[];
+      return [];
     }
     const invoices = data as Invoice[];
 
@@ -111,9 +109,7 @@ export async function listInvoices(opts?: { limit?: number; status?: string }): 
 
     return invoices;
   } catch {
-    let list = [...DEMO_INVOICES];
-    if (opts?.status) list = list.filter((inv) => inv.status === opts.status);
-    return list.slice(0, limit) as Invoice[];
+    return [];
   }
 }
 
@@ -133,8 +129,7 @@ export async function getInvoice(id: string): Promise<Invoice | null> {
       .maybeSingle();
 
     if (error || !data) {
-      const fallback = DEMO_INVOICES.find((i) => i.id === id) || DEMO_INVOICES[0];
-      return (fallback ?? null) as Invoice | null;
+      return null;
     }
     const invoice = data as Invoice;
 
@@ -149,8 +144,7 @@ export async function getInvoice(id: string): Promise<Invoice | null> {
       items: (itemsRes.data ?? []) as InvoiceItem[],
     };
   } catch {
-    const fallback = DEMO_INVOICES.find((i) => i.id === id) || DEMO_INVOICES[0];
-    return (fallback ?? null) as Invoice | null;
+    return null;
   }
 }
 
@@ -167,11 +161,11 @@ export async function getTotalRevenue(): Promise<number> {
       .is('deleted_at', null);
 
     if (error || !data || data.length === 0) {
-      return DEMO_INVOICES.reduce((sum, inv) => sum + (Number(inv.paid_total) || 0), 0);
+      return 0;
     }
     return data.reduce((sum, inv) => sum + (Number(inv.paid_total) || 0), 0);
   } catch {
-    return DEMO_INVOICES.reduce((sum, inv) => sum + (Number(inv.paid_total) || 0), 0);
+    return 0;
   }
 }
 
@@ -190,11 +184,11 @@ export async function listExpenses(limit = 50): Promise<ClinicExpense[]> {
       .limit(limit);
 
     if (error || !data || data.length === 0) {
-      return DEMO_EXPENSES.slice(0, limit) as ClinicExpense[];
+      return [];
     }
     return data as ClinicExpense[];
   } catch {
-    return DEMO_EXPENSES.slice(0, limit) as ClinicExpense[];
+    return [];
   }
 }
 
@@ -211,11 +205,11 @@ export async function getTotalExpenses(): Promise<number> {
       .is('deleted_at', null);
 
     if (error || !data || data.length === 0) {
-      return DEMO_EXPENSES.reduce((sum, e) => sum + e.amount, 0);
+      return 0;
     }
     return data.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
   } catch {
-    return DEMO_EXPENSES.reduce((sum, e) => sum + e.amount, 0);
+    return 0;
   }
 }
 
@@ -236,14 +230,14 @@ export async function getTodayShift(): Promise<CashierShift | null> {
       .maybeSingle();
 
     if (error || !data) {
-      return DEMO_SHIFTS[0] as CashierShift;
+      return null;
     }
     return {
       ...data,
       cashier_name: 'موظف الاستقبال',
     } as CashierShift;
   } catch {
-    return DEMO_SHIFTS[0] as CashierShift;
+    return null;
   }
 }
 
@@ -263,13 +257,11 @@ export async function listInvoicesForPatient(patientId: string): Promise<Invoice
       .order('issued_at', { ascending: false });
 
     if (error || !data || data.length === 0) {
-      const list = DEMO_INVOICES.filter((inv) => inv.patient_id === patientId);
-      return (list.length > 0 ? list : DEMO_INVOICES) as Invoice[];
+      return [];
     }
     return data as Invoice[];
   } catch {
-    const list = DEMO_INVOICES.filter((inv) => inv.patient_id === patientId);
-    return (list.length > 0 ? list : DEMO_INVOICES) as Invoice[];
+    return [];
   }
 }
 
@@ -290,37 +282,60 @@ export async function listDoctorCommissions(opts?: { doctorId?: string; isOwner?
       .eq('is_active', true);
 
     if (opts?.doctorId && !opts?.isOwner) {
-      docQuery = docQuery.eq('id', opts.doctorId);
+      docQuery = docQuery.or(`id.eq.${opts.doctorId},user_id.eq.${opts.doctorId}`);
     }
 
     const { data: doctors, error } = await docQuery;
     if (error || !doctors || doctors.length === 0) {
-      if (opts?.doctorId && !opts?.isOwner) {
-        return DEMO_DOCTOR_COMMISSIONS.filter((d) => d.doctor_id === opts.doctorId);
+      return [];
+    }
+
+    const doctorIds = doctors.map((d) => d.id);
+    const { data: appts } = await supabase
+      .from('appointments')
+      .select('id,doctor_id,status')
+      .in('doctor_id', doctorIds)
+      .neq('status', 'canceled')
+      .is('deleted_at', null);
+
+    const apptList = appts ?? [];
+    const apptIds = apptList.map((a) => a.id);
+    const { data: invs } = apptIds.length > 0
+      ? await supabase
+          .from('invoices')
+          .select('appointment_id,paid_total')
+          .in('appointment_id', apptIds)
+          .is('deleted_at', null)
+      : { data: [] };
+
+    const paidByAppt = new Map<string, number>();
+    for (const inv of invs ?? []) {
+      if (inv.appointment_id) {
+        paidByAppt.set(
+          inv.appointment_id,
+          (paidByAppt.get(inv.appointment_id) ?? 0) + (Number(inv.paid_total) || 0)
+        );
       }
-      return DEMO_DOCTOR_COMMISSIONS;
     }
 
     return doctors.map((doc) => {
       const rate = Number(doc.commission_percentage) || 70;
-      const sampleVisits = 4;
-      const gross = sampleVisits * 350;
-      const payout = (gross * rate) / 100;
+      const docAppts = apptList.filter((a) => a.doctor_id === doc.id);
+      const totalVisits = docAppts.length;
+      const gross = docAppts.reduce((sum, a) => sum + (paidByAppt.get(a.id) ?? 0), 0);
+      const payout = Math.round(((gross * rate) / 100) * 100) / 100;
       return {
         doctor_id: doc.id,
         doctor_name: doc.full_name,
         specialty: 'طبيب معالج بالعيادة',
-        total_visits: sampleVisits,
+        total_visits: totalVisits,
         gross_revenue: gross,
         commission_rate: rate,
         doctor_payout: payout,
-        clinic_share: gross - payout,
+        clinic_share: Math.round((gross - payout) * 100) / 100,
       };
     });
   } catch {
-    if (opts?.doctorId && !opts?.isOwner) {
-      return DEMO_DOCTOR_COMMISSIONS.filter((d) => d.doctor_id === opts.doctorId);
-    }
-    return DEMO_DOCTOR_COMMISSIONS;
+    return [];
   }
 }

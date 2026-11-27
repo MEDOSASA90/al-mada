@@ -31,11 +31,11 @@ export async function listInventoryItems(): Promise<InventoryItem[]> {
       .order('name', { ascending: true });
 
     if (error || !data || data.length === 0) {
-      return DEMO_INVENTORY as InventoryItem[];
+      return [];
     }
     return data as InventoryItem[];
   } catch {
-    return DEMO_INVENTORY as InventoryItem[];
+    return [];
   }
 }
 
@@ -55,12 +55,10 @@ export async function getInventoryItem(id: string): Promise<InventoryItem | null
       .maybeSingle();
 
     if (error || !data) {
-      const fallback = DEMO_INVENTORY.find((i) => i.id === id) || DEMO_INVENTORY[0];
-      return (fallback ?? null) as InventoryItem | null;
+      return null;
     }
     return data as InventoryItem;
   } catch {
-    const fallback = DEMO_INVENTORY.find((i) => i.id === id) || DEMO_INVENTORY[0];
-    return (fallback ?? null) as InventoryItem | null;
+    return null;
   }
 }

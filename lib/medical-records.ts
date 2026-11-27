@@ -55,8 +55,7 @@ export async function listMedicalRecordsForPatient(patientId: string): Promise<M
       .order('created_at', { ascending: false });
 
     if (error || !data) {
-      const list = DEMO_MEDICAL_RECORDS.filter((r) => r.patient_id === patientId);
-      return (list.length > 0 ? list : DEMO_MEDICAL_RECORDS) as MedicalRecord[];
+      return [];
     }
     const records = data as MedicalRecord[];
 
@@ -75,8 +74,7 @@ export async function listMedicalRecordsForPatient(patientId: string): Promise<M
 
     return records;
   } catch {
-    const list = DEMO_MEDICAL_RECORDS.filter((r) => r.patient_id === patientId);
-    return (list.length > 0 ? list : DEMO_MEDICAL_RECORDS) as MedicalRecord[];
+    return [];
   }
 }
 
@@ -96,13 +94,11 @@ export async function getMedicalRecordByAppointment(appointmentId: string): Prom
       .maybeSingle();
 
     if (error || !data) {
-      const rec = DEMO_MEDICAL_RECORDS.find((r) => r.appointment_id === appointmentId) || DEMO_MEDICAL_RECORDS[0];
-      return (rec ?? null) as MedicalRecord | null;
+      return null;
     }
     return data as MedicalRecord;
   } catch {
-    const rec = DEMO_MEDICAL_RECORDS.find((r) => r.appointment_id === appointmentId) || DEMO_MEDICAL_RECORDS[0];
-    return (rec ?? null) as MedicalRecord | null;
+    return null;
   }
 }
 
@@ -122,12 +118,10 @@ export async function getMedicalRecordById(id: string): Promise<MedicalRecord | 
       .maybeSingle();
 
     if (error || !data) {
-      const rec = DEMO_MEDICAL_RECORDS.find((r) => r.id === id) || DEMO_MEDICAL_RECORDS[0];
-      return (rec ?? null) as MedicalRecord | null;
+      return null;
     }
     return data as MedicalRecord;
   } catch {
-    const rec = DEMO_MEDICAL_RECORDS.find((r) => r.id === id) || DEMO_MEDICAL_RECORDS[0];
-    return (rec ?? null) as MedicalRecord | null;
+    return null;
   }
 }

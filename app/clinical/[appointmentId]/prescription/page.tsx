@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { requireWorkspaceAccess } from '@/lib/session';
+import { requireWorkspaceAccess, isDemoSession } from '@/lib/session';
 import { getAppointment } from '@/lib/appointments';
 import { getMedicalRecordByAppointment } from '@/lib/medical-records';
 import { getPatient } from '@/lib/patients';
@@ -27,29 +27,33 @@ export default async function ElectronicPrescriptionPage({
     getPatient(appointment.patient_id),
   ]);
 
-  // Extract structured prescription items
+  const isDemo = await isDemoSession();
+
+  // Extract structured prescription items (never fabricate clinical drugs outside demo mode)
   const items = record?.prescription_items && record.prescription_items.length > 0
     ? record.prescription_items
-    : [
-        {
-          medication_name: 'Metformin (Cidophage) 1000mg',
-          form: 'أقراص (Tablets)',
-          dose: '1000 mg',
-          frequency: 'مرتين يومياً',
-          timing: 'بعد الأكل مباشرة',
-          duration: 'شهر كامل (30 يوماً)',
-          instructions: 'مع كوب ماء كامل، والالتزام بحمية قليلة النشويات',
-        },
-        {
-          medication_name: 'Amlodipine (Norvasc) 5mg',
-          form: 'أقراص (Tablets)',
-          dose: '5 mg',
-          frequency: 'مرة واحدة يومياً',
-          timing: 'صباحاً بعد الإفطار',
-          duration: 'شهر كامل (30 يوماً)',
-          instructions: 'لضبط ضغط الدم ومتابعة القياس أسبوعياً',
-        },
-      ];
+    : isDemo
+      ? [
+          {
+            medication_name: 'Metformin (Cidophage) 1000mg',
+            form: 'أقراص (Tablets)',
+            dose: '1000 mg',
+            frequency: 'مرتين يومياً',
+            timing: 'بعد الأكل مباشرة',
+            duration: 'شهر كامل (30 يوماً)',
+            instructions: 'مع كوب ماء كامل، والالتزام بحمية قليلة النشويات',
+          },
+          {
+            medication_name: 'Amlodipine (Norvasc) 5mg',
+            form: 'أقراص (Tablets)',
+            dose: '5 mg',
+            frequency: 'مرة واحدة يومياً',
+            timing: 'صباحاً بعد الإفطار',
+            duration: 'شهر كامل (30 يوماً)',
+            instructions: 'لضبط ضغط الدم ومتابعة القياس أسبوعياً',
+          },
+        ]
+      : [];
 
   const isSara = (appointment.doctor_name && appointment.doctor_name.includes('سارة')) || appointment.doctor_id === '11111111-1111-1111-1111-111111111112';
   const doctorTitle = isSara ? 'أخصائية الأمراض الجلدية والتجميل والليزر' : 'استشاري الباطنة والسكر والجهاز الهضمي';

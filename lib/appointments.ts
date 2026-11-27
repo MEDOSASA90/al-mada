@@ -38,7 +38,7 @@ export async function listAppointmentsForDate(date: string): Promise<Appointment
       .limit(200);
 
     if (error) {
-      return DEMO_APPOINTMENTS as Appointment[];
+      return [];
     }
     const appts = (rawAppts ?? []) as Appointment[];
     if (appts.length === 0) return [];
@@ -77,7 +77,7 @@ export async function listAppointmentsForDate(date: string): Promise<Appointment
       };
     });
   } catch {
-    return DEMO_APPOINTMENTS as Appointment[];
+    return [];
   }
 }
 
@@ -97,8 +97,7 @@ export async function getAppointment(id: string): Promise<Appointment | null> {
       .maybeSingle();
 
     if (error || !data) {
-      const fallback = DEMO_APPOINTMENTS.find((a) => a.id === id) || DEMO_APPOINTMENTS[0];
-      return (fallback ?? null) as Appointment | null;
+      return null;
     }
 
     const appt = data as Appointment;
@@ -115,8 +114,7 @@ export async function getAppointment(id: string): Promise<Appointment | null> {
       doctor_name: doctorRes.data?.full_name ?? 'طبيب',
     };
   } catch {
-    const fallback = DEMO_APPOINTMENTS.find((a) => a.id === id) || DEMO_APPOINTMENTS[0];
-    return (fallback ?? null) as Appointment | null;
+    return null;
   }
 }
 
@@ -134,9 +132,9 @@ export async function countAppointmentsForToday(): Promise<number> {
       .eq('appointment_date', today)
       .is('deleted_at', null);
 
-    if (error || count === null) return DEMO_APPOINTMENTS.length;
+    if (error || count === null) return 0;
     return count;
   } catch {
-    return DEMO_APPOINTMENTS.length;
+    return 0;
   }
 }

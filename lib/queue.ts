@@ -33,7 +33,7 @@ export async function listActiveQueueTickets(): Promise<QueueTicket[]> {
       .order('ticket_number', { ascending: true });
 
     if (error || !data || data.length === 0) {
-      return DEMO_QUEUE_TICKETS as QueueTicket[];
+      return [];
     }
     const tickets = data as QueueTicket[];
 
@@ -58,6 +58,6 @@ export async function listActiveQueueTickets(): Promise<QueueTicket[]> {
       };
     });
   } catch {
-    return DEMO_QUEUE_TICKETS as QueueTicket[];
+    return [];
   }
 }

@@ -37,13 +37,11 @@ export async function listPackagesForPatient(patientId: string): Promise<Patient
       .order('created_at', { ascending: false });
 
     if (error || !data) {
-      const list = DEMO_PACKAGES.filter((p) => p.patient_id === patientId);
-      return (list.length > 0 ? list : DEMO_PACKAGES) as PatientPackage[];
+      return [];
     }
     return data as PatientPackage[];
   } catch {
-    const list = DEMO_PACKAGES.filter((p) => p.patient_id === patientId);
-    return (list.length > 0 ? list : DEMO_PACKAGES) as PatientPackage[];
+    return [];
   }
 }
 
@@ -62,7 +60,7 @@ export async function listAllClinicPackages(): Promise<PatientPackage[]> {
       .limit(100);
 
     if (error || !data || data.length === 0) {
-      return DEMO_PACKAGES as PatientPackage[];
+      return [];
     }
     const pkgs = data as PatientPackage[];
 
@@ -82,6 +80,6 @@ export async function listAllClinicPackages(): Promise<PatientPackage[]> {
 
     return pkgs;
   } catch {
-    return DEMO_PACKAGES as PatientPackage[];
+    return [];
   }
 }

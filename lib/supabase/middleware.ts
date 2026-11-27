@@ -58,9 +58,13 @@ export async function refreshSession(request: NextRequest) {
   const isPublic = request.nextUrl.pathname === '/login'
     || request.nextUrl.pathname === '/forgot-password'
     || request.nextUrl.pathname === '/reset-password'
+    || request.nextUrl.pathname === '/manifest.webmanifest'
     || request.nextUrl.pathname.startsWith('/auth/');
 
   if (!user && !isPublic) {
+    if (request.nextUrl.pathname.startsWith('/api/')) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const login = request.nextUrl.clone();
     login.pathname = '/login';
     login.searchParams.set('next', request.nextUrl.pathname);
